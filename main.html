@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Markdown Editor Pro</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-dark">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" id="hljs-light" disabled>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #13131a;
+  --bg-tertiary: #1c1c26;
+  --bg-hover: #25253a;
+  --text-primary: #f0f0f5;
+  --text-secondary: #9999aa;
+  --text-muted: #66667a;
+  --accent: #6366f1;
+  --accent-hover: #7c3aed;
+  --accent-light: rgba(99, 102, 241, 0.1);
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --highlight: #fbbf24;
+  --border: #2a2a3a;
+  --shadow: rgba(0, 0, 0, 0.3);
+  --glow: rgba(99, 102, 241, 0.2);
+}
+
+[data-theme="light"] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fb;
+  --bg-tertiary: #eef0f4;
+  --bg-hover: #e2e5eb;
+  --text-primary: #1a1a2e;
+  --text-secondary: #4a5568;
+  --text-muted: #718096;
+  --accent: #6366f1;
+  --accent-hover: #5558e3;
+  --accent-light: rgba(99, 102, 241, 0.08);
+  --highlight: #fbbf24;
+  --border: #e2e8f0;
+  --shadow: rgba(0, 0, 0, 0.06);
+  --glow: rgba(99, 102, 241, 0.15);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  line-height: 1.7;
+  overflow: hidden;
+  height: 100vh;
+}
+
+.app-container {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* Sidebar */
+.sidebar {
+  width: 280px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s ease;
+}
+
+.sidebar.hidden {
+  width: 0;
+  min-width: 0;
+  border-right: none;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+}
+
+.sidebar-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sidebar-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.folders-list, .notes-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.folder-item, .note-item {
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  position: relative;
+}
+
+.folder-item:hover, .note-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.folder-item.active, .note-item.active {
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.folder-icon, .note-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.folder-name, .note-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-actions {
+  display: none;
+  gap: 4px;
+}
+
+.folder-item:hover .item-actions,
+.note-item:hover .item-actions {
+  display: flex;
+}
+
+.item-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  font-size: 12px;
+  transition: all 0.2s ease;
+}
+
+.item-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.folder-notes {
+  padding-left: 24px;
+}
+
+.folder-item.expanded .folder-icon::before {
+  content: '📂';
+}
+
+.folder-item:not(.expanded) .folder-icon::before {
+  content: '📁';
+}
+
+/* Main Content */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Header */
+header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 2px 10px var(--shadow);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.actions-left, .actions-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.btn.primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 4px 12px var(--glow);
+}
+
+.btn.icon-only {
+  padding: 7px 10px;
+  min-width: 36px;
+  justify-content: center;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.btn.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  background: var(--bg-tertiary);
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.toolbar::-webkit-scrollbar { height: 3px; }
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 6px;
+}
+
+.toolbar .btn {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* Editor Container */
+.container {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  overflow: hidden;
+}
+
+.container.split-view {
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+}
+
+.container.preview-only .editor-panel {
+  display: none;
+}
+
+/* Editor Panel */
+.editor-panel {
+  background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.editor-content {
+  width: 100%;
+  max-width: 900px;
+  padding: 0 24px;
+}
+
+.title-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 28px;
+  font-weight: 700;
+  padding: 30px 0 12px;
+  outline: none;
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.3s ease;
+}
+
+.title-input:focus {
+  border-bottom-color: var(--accent);
+}
+
+.title-input::placeholder {
+  color: var(--text-muted);
+}
+
+textarea.editor {
+  width: 100%;
+  min-height: calc(100vh - 300px);
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.8;
+  resize: none;
+  outline: none;
+  padding: 20px 0 80px;
+  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+}
+
+.editor::placeholder {
+  color: var(--text-muted);
+}
+
+/* Preview Panel */
+.preview-panel {
+  background: var(--bg-primary);
+  overflow-y: auto;
+  display: none;
+}
+
+.preview-panel.active {
+  display: block;
+}
+
+.preview-wrapper {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 30px 24px 80px;
+}
+
+.preview-content {
+  width: 100%;
+}
+
+.preview-content h1 {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 28px 0 14px;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.preview-content h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 24px 0 12px;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.preview-content h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 20px 0 10px;
+  color: var(--text-primary);
+}
+
+.preview-content p {
+  margin: 14px 0;
+  color: var(--text-secondary);
+}
+
+.preview-content ul, .preview-content ol {
+  margin: 14px 0;
+  padding-left: 24px;
+  color: var(--text-secondary);
+}
+
+.preview-content li {
+  margin: 6px 0;
+}
+
+.preview-content pre {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+  margin: 16px 0;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+.preview-content code {
+  background: var(--bg-tertiary);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 13px;
+  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+}
+
+.preview-content pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.preview-content mark {
+  background: var(--highlight);
+  color: #000;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.preview-content blockquote {
+  border-left: 3px solid var(--accent);
+  margin: 16px 0;
+  padding: 12px 16px;
+  background: var(--accent-light);
+  border-radius: 0 6px 6px 0;
+  color: var(--text-secondary);
+}
+
+.preview-content img {
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 16px 0;
+  box-shadow: 0 4px 16px var(--shadow);
+}
+
+.preview-content a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.preview-content a:hover {
+  border-bottom-color: var(--accent);
+}
+
+.preview-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.preview-content th, .preview-content td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.preview-content th {
+  background: var(--bg-tertiary);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.preview-content td {
+  color: var(--text-secondary);
+}
+
+.preview-content tr:last-child td {
+  border-bottom: none;
+}
+
+.preview-content hr {
+  border: none;
+  border-top: 2px solid var(--border);
+  margin: 24px 0;
+}
+
+/* Status Bar */
+.status-bar {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  z-index: 1000;
+}
+
+.status-badge {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 10px var(--shadow);
+  backdrop-filter: blur(10px);
+}
+
+.status-badge.saved {
+  background: var(--success);
+  color: white;
+  border-color: var(--success);
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Modal */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+  padding: 20px;
+}
+
+.modal.active { display: flex; }
+
+.modal-content {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 500px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-header {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--text-primary);
+}
+
+.modal-body {
+  margin-bottom: 20px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.modal-input {
+  width: 100%;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.modal-input:focus {
+  border-color: var(--accent);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+
+.shortcut-key {
+  background: var(--bg-tertiary);
+  padding: 3px 6px;
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.shortcut-desc {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  color: var(--text-primary);
+  padding: 12px 16px;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px var(--shadow);
+  opacity: 0;
+  transform: translateX(400px);
+  transition: all 0.3s ease;
+  z-index: 3000;
+  max-width: 90%;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.toast.success { border-left-color: var(--success); }
+.toast.error { border-left-color: var(--danger); }
+.toast.warning { border-left-color: var(--warning); }
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .container.split-view {
+    grid-template-columns: 1fr;
+  }
+  
+  .sidebar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    z-index: 999;
+    box-shadow: 4px 0 20px var(--shadow);
+  }
+  
+  .sidebar.hidden {
+    transform: translateX(-100%);
+    width: 280px;
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 260px;
+  }
+  
+  .header-actions {
+    padding: 8px 12px;
+  }
+  
+  .actions-left, .actions-right {
+    gap: 4px;
+  }
+  
+  .toolbar {
+    padding: 6px 12px;
+    gap: 3px;
+  }
+  
+  .toolbar .btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  
+  .btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  
+  .title-input {
+    font-size: 22px;
+    padding: 20px 0 10px;
+  }
+  
+  .editor-content, .preview-wrapper {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  
+  textarea.editor {
+    font-size: 14px;
+  }
+  
+  .preview-content h1 { font-size: 24px; }
+  .preview-content h2 { font-size: 20px; }
+  .preview-content h3 { font-size: 18px; }
+  
+  .status-bar {
+    bottom: 12px;
+    right: 12px;
+    flex-wrap: wrap;
+  }
+  
+  .status-badge {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+  
+  .divider {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .btn span { display: none; }
+  .btn { padding: 6px 8px; }
+  .toolbar .btn { padding: 4px 6px; }
+}
+
+input[type=file] { display: none; }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="app-container">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">My Notes</div>
+      <div class="sidebar-actions">
+        <button class="btn primary" onclick="createFolder()" style="flex: 1;">📁 Folder</button>
+        <button class="btn primary" onclick="createNote()" style="flex: 1;">📝 Note</button>
+      </div>
+    </div>
+    <div class="folders-list" id="foldersList"></div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Header -->
+    <header>
+      <div class="header-actions">
+        <div class="actions-left">
+          <button class="btn icon-only" onclick="toggleSidebar()" id="sidebarToggle">☰</button>
+          <button class="btn icon-only" onclick="undo()" id="undoBtn" title="Undo" disabled>↶</button>
+          <button class="btn icon-only" onclick="redo()" id="redoBtn" title="Redo" disabled>↷</button>
+          <button class="btn" onclick="importFile()" title="Import"><span>📁</span> Import</button>
+          <button class="btn" onclick="exportFile()" title="Export"><span>💾</span> Export</button>
+          <button class="btn" onclick="exportAllNotes()" title="Export All"><span>📦</span> Export All</button>
+        </div>
+        <div class="actions-right">
+          <button class="btn" onclick="showShortcuts()" title="Shortcuts">⌨️</button>
+          <button class="btn active" onclick="setViewMode('edit')" id="editBtn" title="Edit"><span>✎</span> Edit</button>
+          <button class="btn" onclick="setViewMode('split')" id="splitBtn" title="Split"><span>⚌</span> Split</button>
+          <button class="btn" onclick="setViewMode('preview')" id="previewBtn" title="Preview"><span>👁</span> Preview</button>
+          <button class="btn icon-only" onclick="toggleTheme()" id="themeBtn" title="Theme">☀️</button>
+        </div>
+      </div>
+      
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <button class="btn" onclick="heading(1)" title="H1"><b>H1</b></button>
+        <button class="btn" onclick="heading(2)" title="H2"><b>H2</b></button>
+        <button class="btn" onclick="heading(3)" title="H3"><b>H3</b></button>
+        <div class="divider"></div>
+        <button class="btn" onclick="wrapText('**')" title="Bold"><b>B</b></button>
+        <button class="btn" onclick="wrapText('*')" title="Italic"><i>I</i></button>
+        <button class="btn" onclick="wrapText('~~')" title="Strike"><s>S</s></button>
+        <button class="btn" onclick="wrapText('==')" title="Highlight">🖍️</button>
+        <button class="btn" onclick="wrapText('`')" title="Code">&lt;/&gt;</button>
+        <div class="divider"></div>
+        <button class="btn" onclick="insertList('-')" title="List">• List</button>
+        <button class="btn" onclick="insertList('1.')" title="Numbered">1. List</button>
+        <button class="btn" onclick="insertQuote()" title="Quote">❝</button>
+        <div class="divider"></div>
+        <button class="btn" onclick="insertCodeBlock()" title="Code">{ }</button>
+        <button class="btn" onclick="insertTable()" title="Table">⊞</button>
+        <button class="btn" onclick="insertLink()" title="Link">🔗</button>
+        <button class="btn" onclick="openImagePicker()" title="Image">🖼️</button>
+        <button class="btn" onclick="insertHR()" title="Line">━━</button>
+      </div>
+    </header>
+
+    <!-- Editor Container -->
+    <div class="container" id="container">
+      <!-- Editor Panel -->
+      <div class="editor-panel">
+        <div class="editor-wrapper">
+          <div class="editor-content">
+            <input type="text" class="title-input" id="titleInput" placeholder="Untitled Document">
+            <textarea class="editor" id="editor" placeholder="Start writing in Markdown...
+
+# Welcome
+Type **bold** or *italic* text
+Use ==highlight== for highlighting
+Create lists with - or 1.
+Add [links](url) and images"></textarea>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Preview Panel -->
+      <div class="preview-panel" id="previewPanel">
+        <div class="preview-wrapper">
+          <div class="preview-content" id="previewContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Status Bar -->
+<div class="status-bar">
+  <div class="status-badge" id="wordCount">
+    <span class="dot"></span>
+    <span>0 words</span>
+  </div>
+  <div class="status-badge" id="charCount">
+    <span>0 chars</span>
+  </div>
+  <div class="status-badge" id="saveStatus" style="display: none;">
+    <span>✓ Saved</span>
+  </div>
+</div>
+
+<!-- Modals -->
+<div class="modal" id="folderModal">
+  <div class="modal-content">
+    <div class="modal-header">📁 New Folder</div>
+    <div class="modal-body">
+      <input type="text" class="modal-input" id="folderNameInput" placeholder="Folder name">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeFolderModal()">Cancel</button>
+      <button class="btn primary" onclick="saveFolderName()">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="noteModal">
+  <div class="modal-content">
+    <div class="modal-header">📝 New Note</div>
+    <div class="modal-body">
+      <input type="text" class="modal-input" id="noteNameInput" placeholder="Note name">
+      <div style="margin-top: 12px;">
+        <label style="display: block; margin-bottom: 8px; font-size: 13px; color: var(--text-secondary);">Select Folder</label>
+        <select class="modal-input" id="noteFolderSelect">
+          <option value="">No Folder</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeNoteModal()">Cancel</button>
+      <button class="btn primary" onclick="saveNoteName()">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="shortcutsModal">
+  <div class="modal-content">
+    <div class="modal-header">⌨️ Keyboard Shortcuts</div>
+    <div class="modal-body">
+      <div class="shortcuts-grid">
+        <span class="shortcut-key">Ctrl + B</span><span class="shortcut-desc">Bold text</span>
+        <span class="shortcut-key">Ctrl + I</span><span class="shortcut-desc">Italic text</span>
+        <span class="shortcut-key">Ctrl + H</span><span class="shortcut-desc">Highlight text</span>
+        <span class="shortcut-key">Ctrl + K</span><span class="shortcut-desc">Insert link</span>
+        <span class="shortcut-key">Ctrl + Z</span><span class="shortcut-desc">Undo</span>
+        <span class="shortcut-key">Ctrl + Y</span><span class="shortcut-desc">Redo</span>
+        <span class="shortcut-key">Ctrl + S</span><span class="shortcut-desc">Export</span>
+        <span class="shortcut-key">Tab</span><span class="shortcut-desc">Indent</span>
+        <span class="shortcut-key">Shift + Tab</span><span class="shortcut-desc">Outdent</span>
+        <span class="shortcut-key">Enter</span><span class="shortcut-desc">Auto-continue lists</span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" onclick="hideShortcuts()">Got it!</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Hidden File Inputs -->
+<input type="file" id="fileInput" accept=".md,.txt,text/markdown" onchange="handleImport(event)">
+<input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+// Elements
+const editor = document.getElementById('editor');
+const titleInput = document.getElementById('titleInput');
+const previewPanel = document.getElementById('previewPanel');
+const previewContent = document.getElementById('previewContent');
+const wordCount = document.getElementById('wordCount');
+const charCount = document.getElementById('charCount');
+const saveStatus = document.getElementById('saveStatus');
+const container = document.getElementById('container');
+const undoBtn = document.getElementById('undoBtn');
+const redoBtn = document.getElementById('redoBtn');
+const editBtn = document.getElementById('editBtn');
+const splitBtn = document.getElementById('splitBtn');
+const previewBtn = document.getElementById('previewBtn');
+const themeBtn = document.getElementById('themeBtn');
+const sidebar = document.getElementById('sidebar');
+const foldersList = document.getElementById('foldersList');
+
+// State
+let saveTimer;
+let history = [];
+let historyIndex = -1;
+let viewMode = 'edit';
+let currentNoteId = null;
+let currentFolderId = null;
+let folders = {};
+let notes = {};
+let expandedFolders = new Set();
+
+// Configure marked with highlight support
+const renderer = new marked.Renderer();
+renderer.text = function(text) {
+  return text.replace(/==(.*?)==/g, '<mark>$1</mark>');
+};
+
+marked.setOptions({
+  renderer: renderer,
+  highlight: function(code, lang) {
+    if (lang && hljs.getLanguage(lang)) {
+      return hljs.highlight(code, { language: lang }).value;
+    }
+    return hljs.highlightAuto(code).value;
+  },
+  breaks: true,
+  gfm: true
+});
+
+// Initialize
+function init() {
+  loadData();
+  renderFolders();
+  updateStats();
+  saveToHistory();
+  
+  editor.addEventListener('input', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveCurrentNote();
+      updateStats();
+      updatePreview();
+      saveToHistory();
+    }, 500);
+  });
+  
+  titleInput.addEventListener('input', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveCurrentNote, 500);
+  });
+  
+  editor.addEventListener('keydown', handleEditorKeydown);
+}
+
+// Data Management
+function loadData() {
+  try {
+    const data = JSON.parse(localStorage.getItem('markdown-app-data') || '{}');
+    folders = data.folders || {};
+    notes = data.notes || {};
+    expandedFolders = new Set(data.expandedFolders || []);
+    
+    // Load last opened note or create default
+    const lastNoteId = data.lastNoteId;
+    if (lastNoteId && notes[lastNoteId]) {
+      loadNote(lastNoteId);
+    } else {
+      // Create default note if none exist
+      if (Object.keys(notes).length === 0) {
+        const noteId = generateId();
+        notes[noteId] = {
+          id: noteId,
+          title: 'Welcome',
+          content: '# Welcome to Markdown Editor Pro\n\nStart writing your notes here!\n\n## Features\n- Organize notes in folders\n- **Bold** and *italic* text\n- ==Highlighted== text\n- Code blocks and more!',
+          folderId: null,
+          images: {},
+          created: Date.now(),
+          modified: Date.now()
+        };
+        currentNoteId = noteId;
+        loadNote(noteId);
+        saveData();
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load data');
+  }
+  
+  const theme = localStorage.getItem('theme') || 'dark';
+  setTheme(theme);
+}
+
+function saveData() {
+  try {
+    const data = {
+      folders,
+      notes,
+      expandedFolders: Array.from(expandedFolders),
+      lastNoteId: currentNoteId
+    };
+    localStorage.setItem('markdown-app-data', JSON.stringify(data));
+    showSaveStatus();
+  } catch (e) {
+    showToast('Failed to save data', 'error');
+  }
+}
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+// Folder Management
+function createFolder() {
+  document.getElementById('folderModal').classList.add('active');
+  document.getElementById('folderNameInput').value = '';
+  document.getElementById('folderNameInput').focus();
+}
+
+function closeFolderModal() {
+  document.getElementById('folderModal').classList.remove('active');
+}
+
+function saveFolderName() {
+  const name = document.getElementById('folderNameInput').value.trim();
+  if (!name) {
+    showToast('Folder name cannot be empty', 'warning');
+    return;
+  }
+  
+  const folderId = generateId();
+  folders[folderId] = {
+    id: folderId,
+    name: name,
+    created: Date.now()
+  };
+  
+  saveData();
+  renderFolders();
+  closeFolderModal();
+  showToast('Folder created successfully', 'success');
+}
+
+function deleteFolder(folderId, e) {
+  e.stopPropagation();
+  
+  // Check if folder has notes
+  const folderNotes = Object.values(notes).filter(n => n.folderId === folderId);
+  if (folderNotes.length > 0) {
+    if (!confirm(`This folder contains ${folderNotes.length} note(s). Delete anyway?`)) {
+      return;
+    }
+  }
+  
+  delete folders[folderId];
+  // Move notes to root
+  Object.values(notes).forEach(note => {
+    if (note.folderId === folderId) {
+      note.folderId = null;
+    }
+  });
+  
+  saveData();
+  renderFolders();
+  showToast('Folder deleted', 'success');
+}
+
+function toggleFolder(folderId, e) {
+  e.stopPropagation();
+  if (expandedFolders.has(folderId)) {
+    expandedFolders.delete(folderId);
+  } else {
+    expandedFolders.add(folderId);
+  }
+  renderFolders();
+  saveData();
+}
+
+// Note Management
+function createNote() {
+  const folderSelect = document.getElementById('noteFolderSelect');
+  folderSelect.innerHTML = '<option value="">No Folder</option>';
+  Object.values(folders).forEach(folder => {
+    folderSelect.innerHTML += `<option value="${folder.id}">${folder.name}</option>`;
+  });
+  
+  document.getElementById('noteModal').classList.add('active');
+  document.getElementById('noteNameInput').value = '';
+  document.getElementById('noteNameInput').focus();
+}
+
+function closeNoteModal() {
+  document.getElementById('noteModal').classList.remove('active');
+}
+
+function saveNoteName() {
+  const name = document.getElementById('noteNameInput').value.trim();
+  if (!name) {
+    showToast('Note name cannot be empty', 'warning');
+    return;
+  }
+  
+  const folderId = document.getElementById('noteFolderSelect').value || null;
+  const noteId = generateId();
+  
+  notes[noteId] = {
+    id: noteId,
+    title: name,
+    content: '',
+    folderId: folderId,
+    images: {},
+    created: Date.now(),
+    modified: Date.now()
+  };
+  
+  saveData();
+  renderFolders();
+  loadNote(noteId);
+  closeNoteModal();
+  showToast('Note created successfully', 'success');
+}
+
+function loadNote(noteId) {
+  if (currentNoteId) {
+    saveCurrentNote();
+  }
+  
+  const note = notes[noteId];
+  if (!note) return;
+  
+  currentNoteId = noteId;
+  currentFolderId = note.folderId;
+  titleInput.value = note.title;
+  editor.value = note.content;
+  
+  history = [note.content];
+  historyIndex = 0;
+  
+  renderFolders();
+  updateStats();
+  updatePreview();
+  updateHistoryButtons();
+  
+  // Auto-hide sidebar on mobile
+  if (window.innerWidth <= 1024) {
+    sidebar.classList.add('hidden');
+  }
+}
+
+function saveCurrentNote() {
+  if (!currentNoteId) return;
+  
+  const note = notes[currentNoteId];
+  if (note) {
+    note.title = titleInput.value || 'Untitled';
+    note.content = editor.value;
+    note.modified = Date.now();
+    saveData();
+  }
+}
+
+function deleteNote(noteId, e) {
+  e.stopPropagation();
+  
+  if (!confirm('Delete this note?')) return;
+  
+  delete notes[noteId];
+  
+  if (currentNoteId === noteId) {
+    const remainingNotes = Object.keys(notes);
+    if (remainingNotes.length > 0) {
+      loadNote(remainingNotes[0]);
+    } else {
+      currentNoteId = null;
+      titleInput.value = '';
+      editor.value = '';
+    }
+  }
+  
+  saveData();
+  renderFolders();
+  showToast('Note deleted', 'success');
+}
+
+// Render Folders/Notes
+function renderFolders() {
+  foldersList.innerHTML = '';
+  
+  // Render root notes
+  const rootNotes = Object.values(notes).filter(n => !n.folderId);
+  rootNotes.forEach(note => {
+    foldersList.appendChild(createNoteElement(note));
+  });
+  
+  // Render folders
+  Object.values(folders).forEach(folder => {
+    const folderEl = createFolderElement(folder);
+    foldersList.appendChild(folderEl);
+    
+    if (expandedFolders.has(folder.id)) {
+      const folderNotes = Object.values(notes).filter(n => n.folderId === folder.id);
+      const notesContainer = document.createElement('div');
+      notesContainer.className = 'folder-notes';
+      folderNotes.forEach(note => {
+        notesContainer.appendChild(createNoteElement(note));
+      });
+      foldersList.appendChild(notesContainer);
+    }
+  });
+}
+
+function createFolderElement(folder) {
+  const div = document.createElement('div');
+  div.className = 'folder-item' + (expandedFolders.has(folder.id) ? ' expanded' : '');
+  div.innerHTML = `
+    <span class="folder-icon"></span>
+    <span class="folder-name">${folder.name}</span>
+    <div class="item-actions">
+      <button class="item-btn" onclick="deleteFolder('${folder.id}', event)" title="Delete">🗑️</button>
+    </div>
+  `;
+  div.onclick = (e) => toggleFolder(folder.id, e);
+  return div;
+}
+
+function createNoteElement(note) {
+  const div = document.createElement('div');
+  div.className = 'note-item' + (currentNoteId === note.id ? ' active' : '');
+  div.innerHTML = `
+    <span class="note-icon">📄</span>
+    <span class="note-name">${note.title || 'Untitled'}</span>
+    <div class="item-actions">
+      <button class="item-btn" onclick="deleteNote('${note.id}', event)" title="Delete">🗑️</button>
+    </div>
+  `;
+  div.onclick = () => loadNote(note.id);
+  return div;
+}
+
+// Editor Features
+function handleEditorKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) {
+    const start = editor.selectionStart;
+    const text = editor.value;
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+    const lineEnd = text.indexOf('\n', start);
+    const currentLine = text.substring(lineStart, lineEnd === -1 ? text.length : lineEnd);
+    
+    const bulletMatch = currentLine.match(/^(\s*)([-*+])\s+(.*)$/);
+    if (bulletMatch) {
+      e.preventDefault();
+      const [, indent, marker, content] = bulletMatch;
+      
+      if (content.trim() === '') {
+        const before = text.substring(0, lineStart);
+        const after = text.substring(start);
+        editor.value = before + '\n' + after;
+        editor.setSelectionRange(lineStart + 1, lineStart + 1);
+      } else {
+        const continuation = `\n${indent}${marker} `;
+        editor.value = text.substring(0, start) + continuation + text.substring(start);
+        editor.setSelectionRange(start + continuation.length, start + continuation.length);
+      }
+      triggerChange();
+      return;
+    }
+    
+    const numberedMatch = currentLine.match(/^(\s*)(\d+)\.\s+(.*)$/);
+    if (numberedMatch) {
+      e.preventDefault();
+      const [, indent, num, content] = numberedMatch;
+      
+      if (content.trim() === '') {
+        const before = text.substring(0, lineStart);
+        const after = text.substring(start);
+        editor.value = before + '\n' + after;
+        editor.setSelectionRange(lineStart + 1, lineStart + 1);
+      } else {
+        const nextNum = parseInt(num) + 1;
+        const continuation = `\n${indent}${nextNum}. `;
+        editor.value = text.substring(0, start) + continuation + text.substring(start);
+        editor.setSelectionRange(start + continuation.length, start + continuation.length);
+      }
+      triggerChange();
+      return;
+    }
+  }
+}
+
+function showSaveStatus() {
+  saveStatus.style.display = 'flex';
+  saveStatus.classList.add('saved');
+  setTimeout(() => {
+    saveStatus.style.display = 'none';
+    saveStatus.classList.remove('saved');
+  }, 2000);
+}
+
+function updateStats() {
+  const text = editor.value.trim();
+  const words = text ? text.split(/\s+/).filter(w => w.length > 0).length : 0;
+  const chars = editor.value.length;
+  
+  wordCount.innerHTML = `<span class="dot"></span><span>${words} word${words !== 1 ? 's' : ''}</span>`;
+  charCount.innerHTML = `<span>${chars} char${chars !== 1 ? 's' : ''}</span>`;
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  
+  editBtn.classList.remove('active');
+  splitBtn.classList.remove('active');
+  previewBtn.classList.remove('active');
+  
+  container.classList.remove('split-view', 'preview-only');
+  previewPanel.classList.remove('active');
+  
+  if (mode === 'edit') {
+    editBtn.classList.add('active');
+  } else if (mode === 'split') {
+    splitBtn.classList.add('active');
+    container.classList.add('split-view');
+    previewPanel.classList.add('active');
+    updatePreview();
+  } else if (mode === 'preview') {
+    previewBtn.classList.add('active');
+    container.classList.add('preview-only');
+    previewPanel.classList.add('active');
+    updatePreview();
+  }
+}
+
+function updatePreview() {
+  if (viewMode === 'split' || viewMode === 'preview') {
+    try {
+      let content = editor.value || '# Preview\nYour content will appear here...';
+      
+      if (currentNoteId && notes[currentNoteId]) {
+        const note = notes[currentNoteId];
+        content = content.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, src) => {
+          if (note.images && note.images[src]) {
+            return `![${alt}](${note.images[src]})`;
+          }
+          return match;
+        });
+      }
+      
+      const html = marked.parse(content);
+      previewContent.innerHTML = html;
+      previewContent.querySelectorAll('pre code').forEach(block => {
+        hljs.highlightElement(block);
+      });
+    } catch (e) {
+      previewContent.innerHTML = '<p style="color: var(--danger);">Preview error</p>';
+    }
+  }
+}
+
+function wrapText(wrapper) {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const selected = editor.value.substring(start, end);
+  const before = editor.value.substring(0, start);
+  const after = editor.value.substring(end);
+  
+  editor.value = before + wrapper + selected + wrapper + after;
+  editor.focus();
+  editor.setSelectionRange(start + wrapper.length, end + wrapper.length);
+  
+  triggerChange();
+}
+
+function insertAtCursor(text, offsetStart = 0, offsetEnd = 0) {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const before = editor.value.substring(0, start);
+  const after = editor.value.substring(end);
+  
+  editor.value = before + text + after;
+  editor.focus();
+  
+  const newPos = start + text.length + offsetStart;
+  editor.setSelectionRange(newPos, newPos + offsetEnd);
+  
+  triggerChange();
+}
+
+function heading(level) {
+  const prefix = '#'.repeat(level) + ' ';
+  insertAtLineStart(prefix);
+}
+
+function insertList(marker) {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  
+  if (start === end) {
+    insertAtLineStart(marker + ' ');
+  } else {
+    const selected = editor.value.substring(start, end);
+    const lines = selected.split('\n');
+    const listified = lines.map(line => {
+      if (line.trim()) {
+        return `${marker} ${line}`;
+      }
+      return line;
+    }).join('\n');
+    
+    const before = editor.value.substring(0, start);
+    const after = editor.value.substring(end);
+    editor.value = before + listified + after;
+    editor.focus();
+    editor.setSelectionRange(start, start + listified.length);
+    triggerChange();
+  }
+}
+
+function insertQuote() {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  
+  if (start === end) {
+    insertAtLineStart('> ');
+  } else {
+    const selected = editor.value.substring(start, end);
+    const lines = selected.split('\n');
+    const quoted = lines.map(line => `> ${line}`).join('\n');
+    
+    const before = editor.value.substring(0, start);
+    const after = editor.value.substring(end);
+    editor.value = before + quoted + after;
+    editor.focus();
+    editor.setSelectionRange(start, start + quoted.length);
+    triggerChange();
+  }
+}
+
+function insertAtLineStart(text) {
+  const start = editor.selectionStart;
+  const before = editor.value.substring(0, start);
+  const lineStart = before.lastIndexOf('\n') + 1;
+  const after = editor.value.substring(start);
+  
+  editor.value = editor.value.substring(0, lineStart) + text + editor.value.substring(lineStart);
+  editor.focus();
+  editor.setSelectionRange(start + text.length, start + text.length);
+  
+  triggerChange();
+}
+
+function insertCodeBlock() {
+  insertAtCursor('\n```\n\n```\n', -5, 0);
+}
+
+function insertTable() {
+  const table = '\n| Header 1 | Header 2 | Header 3 |\n|----------|----------|----------|\n| Cell 1   | Cell 2   | Cell 3   |\n| Cell 4   | Cell 5   | Cell 6   |\n';
+  insertAtCursor(table);
+}
+
+function insertLink() {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const selected = editor.value.substring(start, end);
+  
+  if (selected) {
+    const before = editor.value.substring(0, start);
+    const after = editor.value.substring(end);
+    editor.value = before + `[${selected}](url)` + after;
+    editor.focus();
+    const urlStart = start + selected.length + 3;
+    editor.setSelectionRange(urlStart, urlStart + 3);
+  } else {
+    insertAtCursor('[Link Text](url)', -4, 3);
+  }
+  triggerChange();
+}
+
+function openImagePicker() {
+  document.getElementById('imageInput').click();
+}
+
+function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  if (!file.type.startsWith('image/')) {
+    showToast('Please select an image file', 'error');
+    return;
+  }
+  
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    if (!currentNoteId) {
+      showToast('Please create a note first', 'warning');
+      return;
+    }
+    
+    const imageData = e.target.result;
+    const imageId = `img_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
+    if (!notes[currentNoteId].images) {
+      notes[currentNoteId].images = {};
+    }
+    notes[currentNoteId].images[imageId] = imageData;
+    
+    insertAtCursor(`![${file.name}](${imageId})\n`);
+    saveData();
+    showToast('Image uploaded successfully', 'success');
+  };
+  reader.onerror = () => {
+    showToast('Failed to upload image', 'error');
+  };
+  reader.readAsDataURL(file);
+  
+  event.target.value = '';
+}
+
+function insertHR() {
+  insertAtCursor('\n---\n');
+}
+
+function triggerChange() {
+  editor.dispatchEvent(new Event('input'));
+}
+
+function saveToHistory() {
+  const state = editor.value;
+  
+  if (historyIndex < history.length - 1) {
+    history = history.slice(0, historyIndex + 1);
+  }
+  
+  if (history[historyIndex] !== state) {
+    history.push(state);
+    historyIndex++;
+    
+    if (history.length > 100) {
+      history.shift();
+      historyIndex--;
+    }
+  }
+  
+  updateHistoryButtons();
+}
+
+function undo() {
+  if (historyIndex > 0) {
+    historyIndex--;
+    editor.value = history[historyIndex];
+    updateHistoryButtons();
+    updateStats();
+    updatePreview();
+  }
+}
+
+function redo() {
+  if (historyIndex < history.length - 1) {
+    historyIndex++;
+    editor.value = history[historyIndex];
+    updateHistoryButtons();
+    updateStats();
+    updatePreview();
+  }
+}
+
+function updateHistoryButtons() {
+  undoBtn.disabled = historyIndex <= 0;
+  redoBtn.disabled = historyIndex >= history.length - 1;
+}
+
+function toggleSidebar() {
+  sidebar.classList.toggle('hidden');
+}
+
+function toggleTheme() {
+  const current = document.body.dataset.theme;
+  const newTheme = current === 'dark' ? 'light' : 'dark';
+  setTheme(newTheme);
+}
+
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  
+  const darkCSS = document.getElementById('hljs-dark');
+  const lightCSS = document.getElementById('hljs-light');
+  
+  if (theme === 'dark') {
+    darkCSS.disabled = false;
+    lightCSS.disabled = true;
+  } else {
+    darkCSS.disabled = true;
+    lightCSS.disabled = false;
+  }
+  
+  localStorage.setItem('theme', theme);
+}
+
+function importFile() {
+  document.getElementById('fileInput').click();
+}
+
+function handleImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    if (!currentNoteId) {
+      const noteId = generateId();
+      notes[noteId] = {
+        id: noteId,
+        title: file.name.replace(/\.(md|txt)$/, ''),
+        content: e.target.result,
+        folderId: null,
+        images: {},
+        created: Date.now(),
+        modified: Date.now()
+      };
+      currentNoteId = noteId;
+      saveData();
+      renderFolders();
+      loadNote(noteId);
+    } else {
+      editor.value = e.target.result;
+      titleInput.value = file.name.replace(/\.(md|txt)$/, '');
+      triggerChange();
+    }
+    showToast('File imported successfully', 'success');
+  };
+  reader.onerror = () => {
+    showToast('Failed to import file', 'error');
+  };
+  reader.readAsText(file);
+  
+  event.target.value = '';
+}
+
+function exportFile() {
+  if (!currentNoteId) {
+    showToast('No note to export', 'warning');
+    return;
+  }
+  
+  const title = titleInput.value || 'untitled';
+  const content = editor.value;
+  const filename = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.md`;
+  
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  
+  showToast('File exported successfully', 'success');
+}
+
+function exportAllNotes() {
+  const allNotes = Object.values(notes);
+  
+  if (allNotes.length === 0) {
+    showToast('No notes to export', 'warning');
+    return;
+  }
+  
+  showToast('Preparing export...', 'success');
+  
+  // Create a new JSZip instance
+  const zip = new JSZip();
+  
+  // Add root notes
+  const rootNotes = allNotes.filter(n => !n.folderId);
+  rootNotes.forEach(note => {
+    const filename = `${sanitizeFilename(note.title)}.md`;
+    zip.file(filename, note.content);
+  });
+  
+  // Add folders and their notes
+  Object.values(folders).forEach(folder => {
+    const folderName = sanitizeFilename(folder.name);
+    const folderNotes = allNotes.filter(n => n.folderId === folder.id);
+    
+    if (folderNotes.length > 0) {
+      folderNotes.forEach(note => {
+        const filename = `${folderName}/${sanitizeFilename(note.title)}.md`;
+        zip.file(filename, note.content);
+      });
+    } else {
+      // Create empty folder with a placeholder
+      zip.file(`${folderName}/.keep`, '');
+    }
+  });
+  
+  // Add a README with export info
+  const readme = `# Notes Export
+  
+Exported on: ${new Date().toLocaleString()}
+Total Notes: ${allNotes.length}
+Total Folders: ${Object.keys(folders).length}
+
+## Structure
+${rootNotes.length > 0 ? `\n### Root Notes (${rootNotes.length})\n${rootNotes.map(n => `- ${n.title}`).join('\n')}` : ''}
+
+${Object.values(folders).map(folder => {
+  const folderNotes = allNotes.filter(n => n.folderId === folder.id);
+  return `\n### 📁 ${folder.name} (${folderNotes.length} notes)\n${folderNotes.map(n => `- ${n.title}`).join('\n')}`;
+}).join('\n')}
+`;
+  
+  zip.file('README.md', readme);
+  
+  // Generate and download zip
+  zip.generateAsync({ type: 'blob' }).then(function(content) {
+    const url = URL.createObjectURL(content);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `notes_export_${new Date().toISOString().slice(0, 10)}.zip`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    showToast(`Exported ${allNotes.length} notes in ZIP format`, 'success');
+  }).catch(function(err) {
+    showToast('Failed to create ZIP file', 'error');
+    console.error(err);
+  });
+}
+
+function sanitizeFilename(name) {
+  return name.replace(/[^a-z0-9_\-\s]/gi, '_').replace(/\s+/g, '_');
+}
+
+function showShortcuts() {
+  document.getElementById('shortcutsModal').classList.add('active');
+}
+
+function hideShortcuts() {
+  document.getElementById('shortcutsModal').classList.remove('active');
+}
+
+function showToast(message, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = `toast ${type} show`;
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3000);
+}
+
+document.addEventListener('keydown', (e) => {
+  const ctrl = e.ctrlKey || e.metaKey;
+  
+  if (ctrl && e.key === 'b') {
+    e.preventDefault();
+    wrapText('**');
+  }
+  else if (ctrl && e.key === 'i') {
+    e.preventDefault();
+    wrapText('*');
+  }
+  else if (ctrl && e.key === 'h') {
+    e.preventDefault();
+    wrapText('==');
+  }
+  else if (ctrl && e.key === 'k') {
+    e.preventDefault();
+    insertLink();
+  }
+  else if (ctrl && e.key === 'z' && !e.shiftKey) {
+    e.preventDefault();
+    undo();
+  }
+  else if (ctrl && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+    e.preventDefault();
+    redo();
+  }
+  else if (ctrl && e.key === 's') {
+    e.preventDefault();
+    exportFile();
+  }
+  else if (e.key === 'Tab' && e.target === editor) {
+    e.preventDefault();
+    const start = editor.selectionStart;
+    
+    if (e.shiftKey) {
+      const lineStart = editor.value.lastIndexOf('\n', start - 1) + 1;
+      const lineText = editor.value.substring(lineStart, start);
+      
+      if (lineText.match(/^(\s{2}|\t)/)) {
+        const before = editor.value.substring(0, lineStart);
+        const after = editor.value.substring(lineStart);
+        editor.value = before + after.replace(/^(\s{2}|\t)/, '');
+        editor.setSelectionRange(start - 2, start - 2);
+        triggerChange();
+      }
+    } else {
+      editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(start);
+      editor.setSelectionRange(start + 2, start + 2);
+      triggerChange();
+    }
+  }
+});
+
+document.getElementById('shortcutsModal').addEventListener('click', (e) => {
+  if (e.target.classList.contains('modal')) {
+    hideShortcuts();
+  }
+});
+
+document.getElementById('folderModal').addEventListener('click', (e) => {
+  if (e.target.classList.contains('modal')) {
+    closeFolderModal();
+  }
+});
+
+document.getElementById('noteModal').addEventListener('click', (e) => {
+  if (e.target.classList.contains('modal')) {
+    closeNoteModal();
+  }
+});
+
+document.getElementById('folderNameInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    saveFolderName();
+  }
+});
+
+document.getElementById('noteNameInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    saveNoteName();
+  }
+});
+
+init();
+</script>
+</body>
+</html>
